@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SocialHub - Profile</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1>SocialHub</h1>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="feed.html" class="nav-item">
+          <span class="icon">🏠</span> Feed
+        </a>
+        <a href="profile.html" class="nav-item active" onclick="goToProfile(getCurrentUserId())">
+          <span class="icon">👤</span> Profile
+        </a>
+        <a href="messages.html" class="nav-item">
+          <span class="icon">💬</span> Messages
+          <span id="unreadBadge" class="unread-badge" style="display: none;"></span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <button id="logoutBtn" class="btn btn-secondary">Logout</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Profile Header -->
+      <div id="profileHeader" class="profile-header">
+        <div class="profile-cover"></div>
+        <div class="profile-info">
+          <div class="profile-avatar">👤</div>
+          <div class="profile-details">
+            <h1 id="profileUsername">Loading...</h1>
+            <p id="profileBio" class="profile-bio"></p>
+            <div class="profile-stats">
+              <div class="stat">
+                <span class="stat-number" id="postsCount">0</span>
+                <span class="stat-label">Posts</span>
+              </div>
+              <div class="stat">
+                <span class="stat-number" id="followersCount">0</span>
+                <span class="stat-label">Followers</span>
+              </div>
+              <div class="stat">
+                <span class="stat-number" id="followingCount">0</span>
+                <span class="stat-label">Following</span>
+              </div>
+            </div>
+          </div>
+          <div id="profileActions" class="profile-actions">
+            <!-- Edit or Follow button will be added here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Edit Profile Modal (for own profile) -->
+      <div id="editProfileModal" class="modal hidden">
+        <div class="modal-content">
+          <button class="modal-close">&times;</button>
+          <h2>Edit Profile</h2>
+          <form id="editProfileForm" class="edit-profile-form">
+            <div class="form-group">
+              <label>Profile Picture</label>
+              <div class="avatar-preview">
+                <img id="previewAvatar" src="" alt="Avatar preview" class="avatar-preview-img">
+              </div>
+
+              <div class="file-upload-section">
+                <label for="avatarFileInput" class="file-input-label">
+                  📁 Choose from your computer
+                </label>
+                <input type="file" id="avatarFileInput" accept="image/*" class="hidden-file-input">
+                <div id="fileName" class="file-name-display"></div>
+              </div>
+
+              <div class="divider">OR</div>
+
+              <button type="button" class="btn btn-secondary" onclick="generateAndPreviewAvatar()">
+                🎨 Generate New Avatar
+              </button>
+            </div>
+            <div class="form-group">
+              <label>Bio</label>
+              <textarea id="editBio" rows="4" placeholder="Tell us about yourself..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- User's Posts -->
+      <div class="section-title">Posts</div>
+      <div id="userPostsContainer" class="posts-container">
+        <div class="loading">Loading posts...</div>
+      </div>
+    </main>
+
+    <!-- Followers/Following Sidebar -->
+    <aside class="suggestions-sidebar">
+      <div class="suggestions-header">
+        <h3 id="sidebarTitle">Followers</h3>
+      </div>
+      <div id="followersContainer" class="suggestions-list">
+        <div class="loading">Loading...</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Socket.IO Library -->
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+
+  <script src="js/api.js"></script>
+  <script src="js/websocket.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

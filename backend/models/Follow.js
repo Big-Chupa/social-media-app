@@ -1,4 +1,4 @@
-const db = require('../config');
+const pool = require('../config');
 
 class Follow {
   static toggleFollow(followerId, followingId) {
@@ -8,48 +8,41 @@ class Follow {
       }
 
       // Check if already following
-      db.get(
-        'SELECT * FROM follows WHERE follower_id = ? AND following_id = ?',
-        [followerId, followingId],
-        (err, follow) => {
-          if (err) {
-            reject(err);
-          } else if (follow) {
+      pool.query(
+        'SELECT * FROM follows WHERE follower_id = $1 AND following_id = $2',
+        [followerId, followingId]
+      )
+        .then(result => {
+          if (result.rows.length > 0) {
             // Unfollow
-            db.run(
-              'DELETE FROM follows WHERE follower_id = ? AND following_id = ?',
-              [followerId, followingId],
-              function(err) {
-                if (err) reject(err);
-                else resolve({ following: false });
-              }
-            );
+            pool.query(
+              'DELETE FROM follows WHERE follower_id = $1 AND following_id = $2',
+              [followerId, followingId]
+            )
+              .then(() => resolve({ following: false }))
+              .catch(reject);
           } else {
             // Follow
-            db.run(
-              'INSERT INTO follows (follower_id, following_id) VALUES (?, ?)',
-              [followerId, followingId],
-              function(err) {
-                if (err) reject(err);
-                else resolve({ following: true });
-              }
-            );
+            pool.query(
+              'INSERT INTO follows (follower_id, following_id) VALUES ($1, $2)',
+              [followerId, followingId]
+            )
+              .then(() => resolve({ following: true }))
+              .catch(reject);
           }
-        }
-      );
+        })
+        .catch(reject);
     });
   }
 
   static isFollowing(followerId, followingId) {
     return new Promise((resolve, reject) => {
-      db.get(
-        'SELECT * FROM follows WHERE follower_id = ? AND following_id = ?',
-        [followerId, followingId],
-        (err, follow) => {
-          if (err) reject(err);
-          else resolve(!!follow);
-        }
-      );
+      pool.query(
+        'SELECT * FROM follows WHERE follower_id = $1 AND following_id = $2',
+        [followerId, followingId]
+      )
+        .then(result => resolve(result.rows.length > 0))
+        .catch(reject);
     });
   }
 
@@ -58,12 +51,11 @@ class Follow {
       const query = `
         SELECT u.* FROM users u
         JOIN follows f ON u.id = f.follower_id
-        WHERE f.following_id = ?
+        WHERE f.following_id = $1
       `;
-      db.all(query, [userId], (err, followers) => {
-        if (err) reject(err);
-        else resolve(followers);
-      });
+      pool.query(query, [userId])
+        .then(result => resolve(result.rows))
+        .catch(reject);
     });
   }
 
@@ -72,38 +64,33 @@ class Follow {
       const query = `
         SELECT u.* FROM users u
         JOIN follows f ON u.id = f.following_id
-        WHERE f.follower_id = ?
+        WHERE f.follower_id = $1
       `;
-      db.all(query, [userId], (err, following) => {
-        if (err) reject(err);
-        else resolve(following);
-      });
+      pool.query(query, [userId])
+        .then(result => resolve(result.rows))
+        .catch(reject);
     });
   }
 
   static getFollowersCount(userId) {
     return new Promise((resolve, reject) => {
-      db.get(
-        'SELECT COUNT(*) as count FROM follows WHERE following_id = ?',
-        [userId],
-        (err, result) => {
-          if (err) reject(err);
-          else resolve(result.count);
-        }
-      );
+      pool.query(
+        'SELECT COUNT(*) as count FROM follows WHERE following_id = $1',
+        [userId]
+      )
+        .then(result => resolve(parseInt(result.rows[0].count)))
+        .catch(reject);
     });
   }
 
   static getFollowingCount(userId) {
     return new Promise((resolve, reject) => {
-      db.get(
-        'SELECT COUNT(*) as count FROM follows WHERE follower_id = ?',
-        [userId],
-        (err, result) => {
-          if (err) reject(err);
-          else resolve(result.count);
-        }
-      );
+      pool.query(
+        'SELECT COUNT(*) as count FROM follows WHERE follower_id = $1',
+        [userId]
+      )
+        .then(result => resolve(parseInt(result.rows[0].count)))
+        .catch(reject);
     });
   }
 }

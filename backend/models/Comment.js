@@ -1,20 +1,16 @@
-const db = require('../config');
+const pool = require('../config');
 
 class Comment {
   static create(commentData) {
     return new Promise((resolve, reject) => {
       const { post_id, user_id, content } = commentData;
 
-      db.run(
-        'INSERT INTO comments (post_id, user_id, content) VALUES (?, ?, ?)',
-        [post_id, user_id, content],
-        function(err) {
-          if (err) reject(err);
-          else {
-            Comment.findById(this.lastID).then(resolve).catch(reject);
-          }
-        }
-      );
+      pool.query(
+        'INSERT INTO comments (post_id, user_id, content) VALUES ($1, $2, $3) RETURNING id',
+        [post_id, user_id, content]
+      )
+        .then(result => Comment.findById(result.rows[0].id).then(resolve).catch(reject))
+        .catch(reject);
     });
   }
 
@@ -25,12 +21,11 @@ class Comment {
                (SELECT COUNT(*) FROM likes WHERE comment_id = c.id) as likes_count
         FROM comments c
         JOIN users u ON c.user_id = u.id
-        WHERE c.id = ?
+        WHERE c.id = $1
       `;
-      db.get(query, [id], (err, comment) => {
-        if (err) reject(err);
-        else resolve(comment);
-      });
+      pool.query(query, [id])
+        .then(result => resolve(result.rows[0]))
+        .catch(reject);
     });
   }
 
@@ -41,24 +36,24 @@ class Comment {
                (SELECT COUNT(*) FROM likes WHERE comment_id = c.id) as likes_count
         FROM comments c
         JOIN users u ON c.user_id = u.id
-        WHERE c.post_id = ?
+        WHERE c.post_id = $1
         ORDER BY c.created_at ASC
       `;
-      db.all(query, [postId], (err, comments) => {
-        if (err) reject(err);
-        else resolve(comments);
-      });
+      pool.query(query, [postId])
+        .then(result => resolve(result.rows))
+        .catch(reject);
     });
   }
 
   static delete(id) {
     return new Promise((resolve, reject) => {
-      db.run('DELETE FROM comments WHERE id = ?', [id], function(err) {
-        if (err) reject(err);
-        else resolve({ success: true });
-      });
+      pool.query('DELETE FROM comments WHERE id = $1', [id])
+        .then(() => resolve({ success: true }))
+        .catch(reject);
     });
   }
 }
+
+module.exports = Comment;
 
 module.exports = Comment;

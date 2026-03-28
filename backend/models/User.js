@@ -1,4 +1,4 @@
-const db = require('../config');
+const pool = require('../config');
 const bcrypt = require('bcryptjs');
 
 class User {
@@ -6,69 +6,58 @@ class User {
     return new Promise((resolve, reject) => {
       const { username, email, password } = userData;
 
-      bcrypt.hash(password, 10, (err, hashedPassword) => {
-        if (err) reject(err);
+      bcrypt.hash(password, 10, async (err, hashedPassword) => {
+        if (err) {
+          reject(err);
+          return;
+        }
 
-        db.run(
-          'INSERT INTO users (username, email, password) VALUES (?, ?, ?)',
-          [username, email, hashedPassword],
-          function(err) {
-            if (err) reject(err);
-            else {
-              db.get('SELECT * FROM users WHERE id = ?', [this.lastID], (err, user) => {
-                if (err) reject(err);
-                else resolve(user);
-              });
-            }
-          }
-        );
+        try {
+          const result = await pool.query(
+            'INSERT INTO users (username, email, password) VALUES ($1, $2, $3) RETURNING *',
+            [username, email, hashedPassword]
+          );
+          resolve(result.rows[0]);
+        } catch (err) {
+          reject(err);
+        }
       });
     });
   }
 
   static findById(id) {
     return new Promise((resolve, reject) => {
-      db.get('SELECT * FROM users WHERE id = ?', [id], (err, user) => {
-        if (err) reject(err);
-        else resolve(user);
-      });
+      pool.query('SELECT * FROM users WHERE id = $1', [id])
+        .then(result => resolve(result.rows[0]))
+        .catch(reject);
     });
   }
 
   static findByUsername(username) {
     return new Promise((resolve, reject) => {
-      db.get('SELECT * FROM users WHERE username = ?', [username], (err, user) => {
-        if (err) reject(err);
-        else resolve(user);
-      });
+      pool.query('SELECT * FROM users WHERE username = $1', [username])
+        .then(result => resolve(result.rows[0]))
+        .catch(reject);
     });
   }
 
   static findByEmail(email) {
     return new Promise((resolve, reject) => {
-      db.get('SELECT * FROM users WHERE email = ?', [email], (err, user) => {
-        if (err) reject(err);
-        else resolve(user);
-      });
+      pool.query('SELECT * FROM users WHERE email = $1', [email])
+        .then(result => resolve(result.rows[0]))
+        .catch(reject);
     });
   }
 
   static update(id, userData) {
     return new Promise((resolve, reject) => {
       const { bio, avatar_url } = userData;
-      db.run(
-        'UPDATE users SET bio = ?, avatar_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-        [bio, avatar_url, id],
-        function(err) {
-          if (err) reject(err);
-          else {
-            db.get('SELECT * FROM users WHERE id = ?', [id], (err, user) => {
-              if (err) reject(err);
-              else resolve(user);
-            });
-          }
-        }
-      );
+      pool.query(
+        'UPDATE users SET bio = $1, avatar_url = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $3 RETURNING *',
+        [bio, avatar_url, id]
+      )
+        .then(result => resolve(result.rows[0]))
+        .catch(reject);
     });
   }
 
